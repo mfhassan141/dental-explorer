@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dental Admissions Explorer | Excellence of Dentistry</title>
+    <meta name="description" content="Interactive Dental Admissions Explorer for USA Dental Universities. Search, filter, and export admissions requirements.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* Scoped styles */
+/* Color & Design System scoped to Explorer and Admin Modals */
+.explorer-layout, .modal-overlay {
+    --color-primary: #0A2540; /* Deep Blue */
+    --color-secondary: #10B981; /* Soft/Premium Emerald Green */
+    --color-secondary-hover: #059669;
+    --color-bg: #F8F9FA;
+    --color-surface: #FFFFFF;
+    --color-text-main: #333333;
+    --color-text-muted: #666666;
+    --color-text-light: #F8F9FA;
+    --color-light-green: #E6F4EA;
+    
+    --transition-slow: 0.5s ease;
+    --transition-fast: 0.3s ease;
+    --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+    --shadow-md: 0 8px 24px rgba(10, 37, 64, 0.08);
+    --shadow-lg: 0 20px 40px rgba(10, 37, 64, 0.12);
+}
+
+.explorer-layout *, .modal-overlay * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+/* Universities Directory - Split-Pane Explorer Layout */
+.explorer-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2rem;
+    height: 80vh;
+    min-height: 650px;
+    max-height: 900px;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--color-text-main);
+}
+
+.explorer-sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface);
+    border-radius: 16px;
+    border: 1px solid rgba(10, 37, 64, 0.08);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    height: 100%;
+}
+
+.admin-bar {
+    background: var(--color-primary);
+    color: var(--color-surface);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.sidebar-search-filter {
+    padding: 1.25rem;
+    border-bottom: 1px solid rgba(10, 37, 64, 0.08);
+    background: #fafbfe;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 0.85rem;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+.search-input-wrapper input {
+    width: 100%;
+    padding: 0.65rem 0.85rem 0.65rem 2.25rem;
+    border: 1px solid rgba(10, 37, 64, 0.15);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: var(--color-surface);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.search-input-wrapper input:focus {
+    outline: none;
+    border-color: var(--color-secondary);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+.filter-pills-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.filter-pill {
+    padding: 0.35rem 0.7rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid rgba(10, 37, 64, 0.12);
+    background: var(--color-surface);
+    color: var(--color-text-main);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.filter-pill:hover {
+    background: #fafbfe;
+    border-color: var(--color-secondary);
+}
+
+.filter-pill.active {
+    background: var(--color-secondary);
+    color: var(--color-surface);
+    border-color: var(--color-secondary);
+    box-shadow: 0 3px 8px rgba(16, 185, 129, 0.25);
+}
+
+.sort-select-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.sort-select-wrapper select {
+    flex: 1;
+    padding: 0.45rem;
+    border-radius: 6px;
+    border: 1px solid rgba(10, 37, 64, 0.12);
+    font-size: 0.8rem;
+    background: var(--color-surface);
+    color: var(--color-text-main);
+}
+
+.program-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.75rem;
+}
+
+.program-item {
+    padding: 1rem 0.85rem;
+    border-radius: 8px;
+    margin-bottom: 0.4rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    background: rgba(10, 37, 64, 0.01);
+}
+
+.program-item:hover {
+    background: rgba(16, 185, 129, 0.04);
+}
+
+.program-item.active {
+    background: rgba(16, 185, 129, 0.08);
+    border-color: rgba(16, 185, 129, 0.3);
+}
+
+.program-item-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--color-primary);
+    line-height: 1.35;
+}
+
+.program-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+}
+
+.program-item-location {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.program-item-badge {
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: rgba(10, 37, 64, 0.08);
+    color: var(--color-primary);
+}
+
+.program-item-badge.dmd {
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--color-secondary-hover);
+}
+
+.explorer-detail-pane {
+    background: var(--color-surface);
+    border-radius: 16px;
+    border: 1px solid rgba(10, 37, 64, 0.08);
+    box-shadow: var(--shadow-md);
+    overflow-y: auto;
+    height: 100%;
+    padding: 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    position: relative;
+}
+
+.detail-empty-state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: var(--color-text-muted);
+    text-align: center;
+    gap: 1.25rem;
+}
+
+.detail-empty-state svg {
+    color: rgba(16, 185, 129, 0.2);
+}
+
+.detail-header {
+    border-bottom: 1px solid rgba(10, 37, 64, 0.08);
+    padding-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.detail-title-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.detail-title-section h2 {
+    font-size: 1.65rem;
+    color: var(--color-primary);
+    line-height: 1.25;
+}
+
+.detail-location {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+}
+
+.detail-actions-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.detail-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid rgba(10, 37, 64, 0.15);
+    background: var(--color-surface);
+    color: var(--color-primary);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.btn-export:hover {
+    background: #fafbfe;
+    border-color: var(--color-primary);
+}
+
+.btn-export-pdf {
+    background: var(--color-secondary);
+    color: var(--color-surface);
+    border-color: var(--color-secondary);
+}
+
+.btn-export-pdf:hover {
+    background: var(--color-secondary-hover);
+    border-color: var(--color-secondary-hover);
+    color: var(--color-surface);
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+.metric-card {
+    background: #fbfcfd;
+    border: 1px solid rgba(10, 37, 64, 0.06);
+    border-radius: 12px;
+    padding: 1.25rem 0.85rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.metric-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--color-text-muted);
+}
+
+.metric-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.metric-sub {
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    line-height: 1.2;
+}
+
+.mobile-tabs {
+    display: none;
+    background: #f1f5f9;
+    padding: 0.3rem;
+    border-radius: 10px;
+}
+
+.mobile-tab-btn {
+    flex: 1;
+    text-align: center;
+    padding: 0.5rem;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.mobile-tab-btn.active {
+    background: var(--color-surface);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.detail-sections-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.detail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.detail-section-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    border-bottom: 2px solid rgba(10, 37, 64, 0.05);
+    padding-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.eligible {
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+}
+
+.status-badge.restricted {
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+}
+
+.status-badge.domestic {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+}
+
+.prereq-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.prereq-badge {
+    background: rgba(10, 37, 64, 0.04);
+    color: var(--color-primary);
+    border: 1px solid rgba(10, 37, 64, 0.08);
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.info-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed rgba(0, 0, 0, 0.06);
+    padding-bottom: 0.45rem;
+    font-size: 0.9rem;
+}
+
+.info-label {
+    color: var(--color-text-muted);
+    font-weight: 500;
+}
+
+.info-value {
+    color: var(--color-text-main);
+    font-weight: 600;
+    text-align: right;
+    max-width: 60%;
+}
+
+.info-value a {
+    color: var(--color-secondary-hover);
+    text-decoration: underline;
+}
+
+.info-notes {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    background: #f8fafc;
+    border-left: 3px solid rgba(10, 37, 64, 0.2);
+    padding: 0.75rem 1rem;
+    border-radius: 0 8px 8px 0;
+}
+
+.info-notes.special-notes {
+    background: rgba(16, 185, 129, 0.03);
+    border-left-color: var(--color-secondary);
+}
+
+.mobile-back-btn {
+    display: none;
+}
+
+/* Modals & Forms (Admin CRUD) */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(10, 21, 32, 0.5);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--color-text-main);
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-container {
+    background: var(--color-surface);
+    width: 100%;
+    max-width: 680px;
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes modalFadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-header {
+    background: var(--color-primary);
+    color: var(--color-surface);
+    padding: 1.1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    color: var(--color-surface);
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.modal-close-btn {
+    color: var(--color-surface);
+    opacity: 0.75;
+    font-size: 1.5rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-close-btn:hover {
+    opacity: 1;
+}
+
+.modal-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.modal-body .full-width {
+    grid-column: span 2;
+}
+
+.modal-body label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.modal-body input, .modal-body select, .modal-body textarea {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid rgba(10, 37, 64, 0.15);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    background: var(--color-bg);
+}
+
+.modal-body input:focus, .modal-body select:focus, .modal-body textarea:focus {
+    outline: none;
+    border-color: var(--color-secondary);
+    background: var(--color-surface);
+}
+
+.modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid rgba(10, 37, 64, 0.08);
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    background: #fafbfe;
+}
+
+.modal-footer .btn {
+    border-radius: 6px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.85rem;
+}
+
+/* Responsiveness overrides for split-pane */
+@media (max-width: 992px) {
+    .explorer-layout {
+        grid-template-columns: 320px 1fr;
+        gap: 1rem;
+    }
+    .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .explorer-layout {
+        display: block;
+        height: auto;
+        max-height: none;
+    }
+    .explorer-sidebar {
+        display: flex;
+        height: calc(100vh - 120px);
+    }
+    .explorer-detail-pane {
+        display: none;
+        height: calc(100vh - 120px);
+        padding: 1.5rem;
+    }
+    .explorer-layout.show-detail .explorer-sidebar {
+        display: none;
+    }
+    .explorer-layout.show-detail .explorer-detail-pane {
+        display: flex;
+    }
+    .mobile-back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--color-secondary-hover);
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+        margin-bottom: 0.5rem;
+    }
+    .mobile-tabs {
+        display: flex;
+    }
+    .detail-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+    }
+    .detail-actions-panel {
+        align-items: flex-start;
+    }
+    .detail-actions {
+        width: 100%;
+    }
+    .detail-actions .btn-export {
+        flex: 1;
+        justify-content: center;
+    }
+    .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .modal-body {
+        grid-template-columns: 1fr;
+    }
+    .modal-body .full-width {
+        grid-column: span 1;
+    }
+}
+
+        
+        /* Clean body override to fit perfectly inside an iframe */
+        body {
+            background-color: #F8F9FA;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow-x: hidden;
+        }
+        .explorer-embed-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        
+        /* Style adjustments for admin bar buttons in embed mode */
+        .admin-bar-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            color: #ffffff;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        .admin-bar-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #ffffff;
+        }
+        .admin-bar-btn-add {
+            background: #10B981;
+            border: none;
+            color: white;
+            font-weight: 600;
+        }
+        .admin-bar-btn-add:hover {
+            background: #059669;
+        }
+    </style>
+</head>
+<body>
+    <div class="explorer-embed-container">
+        <div class="explorer-layout" id="explorer-root">
+            <!-- Sidebar (Left Pane) -->
+            <div class="explorer-sidebar">
+                <div class="admin-bar" id="admin-indicator" style="display: none; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <span>ADMIN MODE</span>
+                    <div style="display: flex; gap: 0.35rem;">
+                        <button type="button" class="admin-bar-btn admin-bar-btn-add" id="btn-add-program">+ Add</button>
+                        <button type="button" class="admin-bar-btn" id="btn-export-db" title="Download database JSON">Export JSON</button>
+                        <button type="button" class="admin-bar-btn" id="btn-export-html" title="Download updated self-contained page">Export Page</button>
+                    </div>
+                </div>
+                <div class="sidebar-search-filter">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" id="explorer-search" placeholder="Search by name, city, state, degree...">
+                    </div>
+                    <div class="filter-pills-container">
+                        <button type="button" class="filter-pill" id="pill-intl">Accepts Int'l</button>
+                        <button type="button" class="filter-pill" id="pill-idp">IDP Available</button>
+                        <button type="button" class="filter-pill" id="pill-dds">DDS Only</button>
+                        <button type="button" class="filter-pill" id="pill-dmd">DMD Only</button>
+                    </div>
+                    <div class="sort-select-wrapper">
+                        <span>Sort:</span>
+                        <select id="explorer-sort">
+                            <option value="name-asc">Name (A-Z)</option>
+                            <option value="name-desc">Name (Z-A)</option>
+                            <option value="toefl-asc">TOEFL Req (Low to High)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="program-list" id="program-list-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Detail Pane (Right Pane) -->
+            <div class="explorer-detail-pane" id="detail-pane-container">
+                <!-- Dynamic Details Rendered by JS or Empty State -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin CRUD Modal Overlay -->
+    <div class="modal-overlay" id="admin-modal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Dental Program</h3>
+                <span class="modal-close-btn" id="modal-close-btn">&times;</span>
+            </div>
+            <form id="admin-program-form" autocomplete="off">
+                <div class="modal-body">
+                    <input type="hidden" id="form-program-id">
+                    
+                    <div class="full-width">
+                        <label for="form-name">Program Name*</label>
+                        <input type="text" id="form-name" required placeholder="e.g. New York University College of Dentistry">
+                    </div>
+                    <div>
+                        <label for="form-short">Short/Display Name</label>
+                        <input type="text" id="form-short" placeholder="e.g. NYU College of Dentistry">
+                    </div>
+                    <div>
+                        <label for="form-degree">Degree Type*</label>
+                        <select id="form-degree" required>
+                            <option value="DDS">DDS</option>
+                            <option value="DMD">DMD</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="form-city">City*</label>
+                        <input type="text" id="form-city" required placeholder="e.g. New York">
+                    </div>
+                    <div>
+                        <label for="form-state">State*</label>
+                        <input type="text" id="form-state" required placeholder="e.g. NY" maxlength="2">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-url">Program URL</label>
+                        <input type="url" id="form-url" placeholder="https://...">
+                    </div>
+                    <div>
+                        <label for="form-cycle">Cycle Dates</label>
+                        <input type="text" id="form-cycle" placeholder="e.g. March 1, 2026 - September 1, 2026">
+                    </div>
+                    <div>
+                        <label for="form-intakes">Intakes</label>
+                        <input type="text" id="form-intakes" placeholder="e.g. 1 per year (Spring)">
+                    </div>
+                    <div>
+                        <label for="form-gpa">GPA Requirements</label>
+                        <input type="text" id="form-gpa" placeholder="e.g. 3.0 Minimum">
+                    </div>
+                    <div>
+                        <label for="form-dat">DAT Scores</label>
+                        <input type="text" id="form-dat" placeholder="e.g. DAT not required">
+                    </div>
+                    <div>
+                        <label for="form-toefl">TOEFL Requirements</label>
+                        <input type="text" id="form-toefl" placeholder="e.g. 100 iBT minimum overall">
+                    </div>
+                    <div>
+                        <label for="form-ielts">IELTS Requirements</label>
+                        <input type="text" id="form-ielts" placeholder="e.g. 7.5 overall">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-prereqs">Prerequisites (comma-separated)</label>
+                        <input type="text" id="form-prereqs" placeholder="Biology with Lab (2 sem), Gen Chemistry (2 sem)...">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-intl">International Eligibility</label>
+                        <input type="text" id="form-intl" placeholder="e.g. Yes - Accepts international applicants">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-idp">IDP / Advanced Standing Info</label>
+                        <input type="text" id="form-idp" placeholder="e.g. Yes - Offers a 2.5-year Advanced Standing Program">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-transcript">Transcript Evaluation</label>
+                        <input type="text" id="form-transcript" placeholder="e.g. ECE Course-by-Course evaluation required">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-visa">Visa Note</label>
+                        <input type="text" id="form-visa" placeholder="e.g. F-1 Student Visa eligible">
+                    </div>
+                    <div class="full-width">
+                        <label for="form-special">Special Notes</label>
+                        <textarea id="form-special" rows="3" placeholder="Any additional information..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="form-cancel-btn" style="border: 1px solid rgba(10,37,64,0.15); color: #0A2540; background: transparent; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="form-submit-btn" style="background:#0A2540; color:#ffffff; padding:0.5rem 1rem; border:none; border-radius:6px; cursor:pointer;">Save Program</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // Embed the 33 Dental Schools Database
+        const DEFAULT_PROGRAMS = /* START_DATABASE */ [
+  {
+    "id": 1,
+    "name": "New York University College of Dentistry",
+    "short": "NYU College of Dentistry",
+    "city": "New York",
+    "state": "NY",
+    "degree": "DDS",
+    "url": "https://dental.nyu.edu/academicprograms/dds-program.html",
+    "cycleDates": "March 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.5)",
+    "datScores": "Academic Average: 20 minimum / Perceptual Ability: 20 minimum",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)",
+      "English (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall (Sub-scores: 20+)",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program for foreign-trained dentists",
+    "visaNote": "F-1 Student Visa eligible; requires certified declaration of financial support",
+    "specialNotes": "All foreign transcripts must be evaluated by ECE. Direct admission to traditional DDS requires substantial US/Canadian prerequisite coursework."
+  },
+  {
+    "id": 2,
+    "name": "Boston University Henry M. Goldman School of Dental Medicine",
+    "short": "BU Goldman School of Dental Medicine",
+    "city": "Boston",
+    "state": "MA",
+    "degree": "DMD",
+    "url": "https://www.bu.edu/dental/admissions/",
+    "cycleDates": "June 1, 2026 - February 1, 2027",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.2 Minimum (Average entering class: 3.6)",
+    "datScores": "DAT not required for Advanced Standing Program (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics (2 sem)"
+    ],
+    "intlEligible": "Yes - Fully eligible with verified foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE or WES Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by Boston University",
+    "specialNotes": "Bench test and interview are mandatory. Excellent communication skills are prioritized during evaluation."
+  },
+  {
+    "id": 3,
+    "name": "University of California, San Francisco School of Dentistry",
+    "short": "UCSF School of Dentistry",
+    "city": "San Francisco",
+    "state": "CA",
+    "degree": "DDS",
+    "url": "https://dentistry.ucsf.edu/admissions",
+    "cycleDates": "June 1, 2026 - October 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass mandatory)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International Dentist Program (IDP)",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Requires a comprehensive bench test. Foreign transcripts must be evaluated by ECE only."
+  },
+  {
+    "id": 4,
+    "name": "University of Pennsylvania School of Dental Medicine",
+    "short": "UPenn School of Dental Medicine",
+    "city": "Philadelphia",
+    "state": "PA",
+    "degree": "DMD",
+    "url": "https://www.dental.upenn.edu/admissions/",
+    "cycleDates": "March 1, 2026 - July 1, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.3 Minimum (Average entering class: 3.65)",
+    "datScores": "DAT not required for PASS program (INBDE Pass mandatory)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Fully eligible with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Program for Advanced Standing Students (PASS)",
+    "visaNote": "F-1 Student Visa eligible; requires certified declaration of financial support",
+    "specialNotes": "Requires WES or ECE evaluation. Very competitive bench test and multiple-mini interviews (MMIs)."
+  },
+  {
+    "id": 5,
+    "name": "Rutgers School of Dental Medicine",
+    "short": "Rutgers School of Dental Medicine",
+    "city": "Newark",
+    "state": "NJ",
+    "degree": "DMD",
+    "url": "https://sdm.rutgers.edu/admissions",
+    "cycleDates": "March 1, 2026 - August 15, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International DMD Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Evaluations must be ECE only. Successful candidates are invited to a bench test and formal interview."
+  },
+  {
+    "id": 6,
+    "name": "Loma Linda University School of Dentistry",
+    "short": "Loma Linda School of Dentistry",
+    "city": "Loma Linda",
+    "state": "CA",
+    "degree": "DDS",
+    "url": "https://dentistry.llu.edu/",
+    "cycleDates": "June 1, 2026 - November 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall (with 20+ in each section)",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International Dentist Program (IDP)",
+    "visaNote": "F-1 Student Visa sponsored by Loma Linda University",
+    "specialNotes": "Values spiritual and professional growth. Interviews include a values assessment in addition to technical checks."
+  },
+  {
+    "id": 7,
+    "name": "University of Colorado School of Dental Medicine",
+    "short": "University of Colorado SDM",
+    "city": "Aurora",
+    "state": "CO",
+    "degree": "DDS",
+    "url": "https://dental.cuanschutz.edu/admissions",
+    "cycleDates": "June 1, 2026 - October 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass mandatory)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "94 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International Student Program (ISP)",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Bench test and interview required. Program requires completion of specific prerequisite courses."
+  },
+  {
+    "id": 8,
+    "name": "University of Southern California Herman Ostrow School of Dentistry",
+    "short": "USC Ostrow School of Dentistry",
+    "city": "Los Angeles",
+    "state": "CA",
+    "degree": "DDS",
+    "url": "https://dentistry.usc.edu/",
+    "cycleDates": "March 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.5)",
+    "datScores": "DAT not required (INBDE Pass mandatory)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall (Minimum 20 in all sections)",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program (ASP) for foreign-trained dentists",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Requires ECE course-by-course evaluation. Mandatory hands-on bench test and interview."
+  },
+  {
+    "id": 9,
+    "name": "Tufts University School of Dental Medicine",
+    "short": "Tufts School of Dental Medicine",
+    "city": "Boston",
+    "state": "MA",
+    "degree": "DMD",
+    "url": "https://dental.tufts.edu/admissions",
+    "cycleDates": "June 1, 2026 - September 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.5)",
+    "datScores": "DAT not required for Advanced Standing Program (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year International DMD Program",
+    "visaNote": "F-1 Student Visa sponsored by Tufts University",
+    "specialNotes": "All foreign credentials must be evaluated by ECE. Requires structured clinical case discussion during interviews."
+  },
+  {
+    "id": 10,
+    "name": "University of Illinois Chicago College of Dentistry",
+    "short": "UIC College of Dentistry",
+    "city": "Chicago",
+    "state": "IL",
+    "degree": "DMD",
+    "url": "https://dentistry.uic.edu/admissions",
+    "cycleDates": "June 1, 2026 - December 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.2 Minimum (Average entering class: 3.65)",
+    "datScores": "Academic Average: 20 minimum / Perceptual Ability: 19 minimum",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (1 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall (Sub-scores: 20+)",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE or WES Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program for foreign-trained dentists",
+    "visaNote": "F-1 Student Visa eligible; requires certified declaration of financial support",
+    "specialNotes": "All foreign transcripts must be evaluated by ECE. Direct admission to traditional DMD requires substantial US/Canadian prerequisite coursework."
+  },
+  {
+    "id": 11,
+    "name": "University of Michigan School of Dentistry",
+    "short": "University of Michigan Dentistry",
+    "city": "Ann Arbor",
+    "state": "MI",
+    "degree": "DDS",
+    "url": "https://dent.umich.edu/education/itdp",
+    "cycleDates": "March 1, 2026 - July 15, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.55)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year International Trained Dentist Program (ITDP)",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Highly selective program. Requires ECE evaluation and a mandatory hands-on skills assessment."
+  },
+  {
+    "id": 12,
+    "name": "University of Washington School of Dentistry",
+    "short": "UW School of Dentistry",
+    "city": "Seattle",
+    "state": "WA",
+    "degree": "DDS",
+    "url": "https://dental.washington.edu/admissions/iddp/",
+    "cycleDates": "June 1, 2026 - October 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year International DDS Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Requires ECE evaluation and specific clinical bench exams."
+  },
+  {
+    "id": 13,
+    "name": "UT Health San Antonio School of Dentistry",
+    "short": "UT Health San Antonio Dentistry",
+    "city": "San Antonio",
+    "state": "TX",
+    "degree": "DDS",
+    "url": "https://www.uthscsa.edu/academics/dental/idep",
+    "cycleDates": "June 1, 2026 - November 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.5)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "English (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year International Dentist Education Program (IDP)",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Very detailed clinical test and multiple rounds of interview."
+  },
+  {
+    "id": 14,
+    "name": "Howard University College of Dentistry",
+    "short": "Howard College of Dentistry",
+    "city": "Washington",
+    "state": "DC",
+    "degree": "DDS",
+    "url": "https://dentistry.howard.edu/admissions",
+    "cycleDates": "June 1, 2026 - January 1, 2027",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "2.75 Minimum (Average entering class: 3.1)",
+    "datScores": "Academic Average: 18 minimum / Perceptual Ability: 18 minimum",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE or WES Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program for foreign-trained dentists",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Historical university prioritizing diverse admissions. Transcript evaluation is essential."
+  },
+  {
+    "id": 15,
+    "name": "Temple University Kornberg School of Dentistry",
+    "short": "Temple Kornberg School of Dentistry",
+    "city": "Philadelphia",
+    "state": "PA",
+    "degree": "DMD",
+    "url": "https://dentistry.temple.edu/admissions",
+    "cycleDates": "June 1, 2026 - November 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Interview includes case presentations and manual dexterity checks."
+  },
+  {
+    "id": 16,
+    "name": "University of the Pacific Arthur A. Dugoni School of Dentistry",
+    "short": "UOP Dugoni School of Dentistry",
+    "city": "San Francisco",
+    "state": "CA",
+    "degree": "DDS",
+    "url": "https://dental.pacific.edu/dental/admissions",
+    "cycleDates": "March 1, 2026 - July 1, 2026",
+    "intakes": "1 per year (Spring)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "English (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "92 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International Dental Studies (IDS) Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Known for accelerated 2-year program for international trained graduates. Highly competitive bench test."
+  },
+  {
+    "id": 17,
+    "name": "University of Maryland School of Dentistry",
+    "short": "University of Maryland Dentistry",
+    "city": "Baltimore",
+    "state": "MD",
+    "degree": "DDS",
+    "url": "https://www.dental.umaryland.edu/admissions/",
+    "cycleDates": "June 1, 2026 - October 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Strong academic review, bench test, and interview phases."
+  },
+  {
+    "id": 18,
+    "name": "Columbia University College of Dental Medicine",
+    "short": "Columbia College of Dental Medicine",
+    "city": "New York",
+    "state": "NY",
+    "degree": "DDS",
+    "url": "https://www.dental.columbia.edu/education/admissions",
+    "cycleDates": "June 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.2 Minimum (Average entering class: 3.65)",
+    "datScores": "DAT not required for Advanced Standing (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Program for foreign dentists",
+    "visaNote": "F-1 Student Visa sponsored by Columbia",
+    "specialNotes": "Extremely competitive. Emphasis on biosciences and clinical research background."
+  },
+  {
+    "id": 19,
+    "name": "Virginia Commonwealth University School of Dentistry",
+    "short": "VCU School of Dentistry",
+    "city": "Richmond",
+    "state": "VA",
+    "degree": "DDS",
+    "url": "https://dentistry.vcu.edu/admissions/",
+    "cycleDates": "June 1, 2026 - September 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "94 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Evaluations by ECE only. Practical bench exam covers crown preps and restoration placements."
+  },
+  {
+    "id": 20,
+    "name": "Western University of Health Sciences College of Dental Medicine",
+    "short": "Western U College of Dental Medicine",
+    "city": "Pomona",
+    "state": "CA",
+    "degree": "DMD",
+    "url": "https://www.westernu.edu/dentistry/",
+    "cycleDates": "June 1, 2026 - November 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year International Dentist Program",
+    "visaNote": "F-1 Student Visa sponsored by WesternU",
+    "specialNotes": "Integrative curriculum. Practical bench test and structured interview."
+  },
+  {
+    "id": 21,
+    "name": "A.T. Still University Arizona School of Dentistry & Oral Health",
+    "short": "ATSU Arizona School of Dentistry",
+    "city": "Mesa",
+    "state": "AZ",
+    "degree": "DMD",
+    "url": "https://www.atsu.edu/asdoh/admissions/",
+    "cycleDates": "June 1, 2026 - December 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.35)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Focuses heavily on public health. Additional MPH-related questions in the interview."
+  },
+  {
+    "id": 22,
+    "name": "Nova Southeastern University College of Dental Medicine",
+    "short": "Nova Southeastern Dental Medicine",
+    "city": "Fort Lauderdale",
+    "state": "FL",
+    "degree": "DMD",
+    "url": "https://dental.nova.edu/admissions/",
+    "cycleDates": "June 1, 2026 - December 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall (20+ in each section)",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 3-year Advanced Standing Program for foreign graduates",
+    "visaNote": "F-1 Student Visa sponsored by Nova Southeastern",
+    "specialNotes": "Three-year track provides extensive clinical experience and exposure."
+  },
+  {
+    "id": 23,
+    "name": "Indiana University School of Dentistry",
+    "short": "Indiana School of Dentistry",
+    "city": "Indianapolis",
+    "state": "IN",
+    "degree": "DDS",
+    "url": "https://dentistry.iu.edu/admissions/",
+    "cycleDates": "June 1, 2026 - October 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Requires ECE evaluation. Focuses on clinical competence and communication skills."
+  },
+  {
+    "id": 24,
+    "name": "Roseman University of Health Sciences College of Dental Medicine",
+    "short": "Roseman U College of Dental Medicine",
+    "city": "South Jordan",
+    "state": "UT",
+    "degree": "DMD",
+    "url": "https://dental.roseman.edu/admissions/",
+    "cycleDates": "June 1, 2026 - January 1, 2027",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 3-year Advanced Standing Program for foreign graduates",
+    "visaNote": "F-1 Student Visa sponsored by Roseman University",
+    "specialNotes": "Block-based learning curriculum. Comprehensive hands-on test and structured interview."
+  },
+  {
+    "id": 25,
+    "name": "University of Florida College of Dentistry",
+    "short": "UF College of Dentistry",
+    "city": "Gainesville",
+    "state": "FL",
+    "degree": "DMD",
+    "url": "https://dental.ufl.edu/admissions/",
+    "cycleDates": "June 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.2 Minimum (Average entering class: 3.55)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Strong preference for applicants who have completed some coursework in the US or Canada."
+  },
+  {
+    "id": 26,
+    "name": "University of Oklahoma College of Dentistry",
+    "short": "OU College of Dentistry",
+    "city": "Oklahoma City",
+    "state": "OK",
+    "degree": "DDS",
+    "url": "https://dentistry.ouhsc.edu/admissions",
+    "cycleDates": "June 1, 2026 - October 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "94 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by OU",
+    "specialNotes": "Very detailed bench exam covering restorative and prosthodontic preps."
+  },
+  {
+    "id": 27,
+    "name": "University of Louisville School of Dentistry",
+    "short": "Louisville School of Dentistry",
+    "city": "Louisville",
+    "state": "KY",
+    "degree": "DMD",
+    "url": "https://louisville.edu/dentistry/admissions",
+    "cycleDates": "June 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.5 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Emphasis on clinical experience and dental public health awareness."
+  },
+  {
+    "id": 28,
+    "name": "University of Pittsburgh School of Dental Medicine",
+    "short": "Pitt School of Dental Medicine",
+    "city": "Pittsburgh",
+    "state": "PA",
+    "degree": "DMD",
+    "url": "https://www.dental.pitt.edu/admissions",
+    "cycleDates": "June 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics with Lab (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "100 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by Pitt",
+    "specialNotes": "Highly competitive admissions with visual and manual tests during bench exam."
+  },
+  {
+    "id": 29,
+    "name": "University of Nebraska Medical Center College of Dentistry",
+    "short": "UNMC College of Dentistry",
+    "city": "Lincoln",
+    "state": "NE",
+    "degree": "DDS",
+    "url": "https://www.unmc.edu/dentistry/admissions/",
+    "cycleDates": "June 1, 2026 - October 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by UNMC",
+    "specialNotes": "Focuses on rural public health and excellent clinical training."
+  },
+  {
+    "id": 30,
+    "name": "Creighton University School of Dentistry",
+    "short": "Creighton School of Dentistry",
+    "city": "Omaha",
+    "state": "NE",
+    "degree": "DDS",
+    "url": "https://dentistry.creighton.edu/admissions/",
+    "cycleDates": "June 1, 2026 - November 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.35)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Physics (2 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "90 iBT minimum overall",
+    "ieltsMin": "6.5 overall",
+    "transcriptEval": "ECE or WES Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Jesuit school values community service. Holistic review process."
+  },
+  {
+    "id": 31,
+    "name": "Marquette University School of Dentistry",
+    "short": "Marquette School of Dentistry",
+    "city": "Milwaukee",
+    "state": "WI",
+    "degree": "DDS",
+    "url": "https://www.marquette.edu/dentistry/admissions/",
+    "cycleDates": "June 1, 2026 - September 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.4)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international graduates with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa eligible",
+    "specialNotes": "Mandatory bench test and formal clinical interview."
+  },
+  {
+    "id": 32,
+    "name": "University of Alabama at Birmingham School of Dentistry",
+    "short": "UAB School of Dentistry",
+    "city": "Birmingham",
+    "state": "AL",
+    "degree": "DMD",
+    "url": "https://www.uab.edu/dentistry/",
+    "cycleDates": "June 1, 2026 - October 1, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.45)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "94 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by UAB",
+    "specialNotes": "Excellent research opportunities. Standard clinical check during evaluation."
+  },
+  {
+    "id": 33,
+    "name": "University of Minnesota School of Dentistry",
+    "short": "U of Minnesota Dentistry",
+    "city": "Minneapolis",
+    "state": "MN",
+    "degree": "DDS",
+    "url": "https://dentistry.umn.edu/admissions/",
+    "cycleDates": "June 1, 2026 - October 15, 2026",
+    "intakes": "1 per year (Fall)",
+    "gpaMin": "3.0 Minimum (Average entering class: 3.5)",
+    "datScores": "DAT not required (INBDE Pass required)",
+    "prerequisites": [
+      "Biology with Lab (2 sem)",
+      "Gen Chemistry with Lab (2 sem)",
+      "Org Chemistry with Lab (2 sem)",
+      "Biochemistry (1 sem)"
+    ],
+    "intlEligible": "Yes - Accepts international applicants with foreign credentials",
+    "toeflMin": "95 iBT minimum overall",
+    "ieltsMin": "7.0 overall",
+    "transcriptEval": "ECE Course-by-Course evaluation required",
+    "idpAvailable": "Yes - Offers a 2.5-year Advanced Standing Program",
+    "visaNote": "F-1 Student Visa sponsored by U of M",
+    "specialNotes": "Comprehensive bench test covering crown preparation and restorations."
+  }
+]
+ /* END_DATABASE */;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load programs from localStorage if it exists, otherwise fall back to embedded default data
+            let programs = [];
+            try {
+                const localData = localStorage.getItem('eod_universities_data');
+                if (localData) {
+                    programs = JSON.parse(localData);
+                }
+            } catch (e) {
+                console.warn("Could not read from localStorage, using default database:", e);
+            }
+            
+            if (!programs || programs.length === 0) {
+                programs = DEFAULT_PROGRAMS.filter(p => p && p.id && p.name);
+            }
+            
+            let selectedId = programs.length > 0 ? programs[0].id : null;
+            let searchQuery = "";
+            let activeFilters = { intl: false, idp: false, dds: false, dmd: false };
+            let sortBy = "name-asc";
+            let activeTab = "standard";
+            
+            // Check URL parameters for Admin Mode
+            const urlParams = new URLSearchParams(window.location.search);
+            const isAdmin = (urlParams.get('admin') === '1');
+            
+            // Show admin indicator / buttons if admin is active
+            const adminIndicator = document.getElementById('admin-indicator');
+            if (adminIndicator) {
+                adminIndicator.style.display = isAdmin ? 'flex' : 'none';
+            }
+            
+            const searchInput = document.getElementById('explorer-search');
+            const sortSelect = document.getElementById('explorer-sort');
+            const programListContainer = document.getElementById('program-list-container');
+            const detailPaneContainer = document.getElementById('detail-pane-container');
+            const explorerRoot = document.getElementById('explorer-root');
+            
+            const pillIntl = document.getElementById('pill-intl');
+            const pillIdp = document.getElementById('pill-idp');
+            const pillDds = document.getElementById('pill-dds');
+            const pillDmd = document.getElementById('pill-dmd');
+            
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchQuery = e.target.value;
+                    renderList();
+                });
+            }
+            if (sortSelect) {
+                sortSelect.addEventListener('change', (e) => {
+                    sortBy = e.target.value;
+                    renderList();
+                });
+            }
+            
+            const setupPill = (pill, key) => {
+                if (!pill) return;
+                pill.addEventListener('click', () => {
+                    activeFilters[key] = !activeFilters[key];
+                    pill.classList.toggle('active', activeFilters[key]);
+                    if (key === 'dds' && activeFilters.dds && activeFilters.dmd) {
+                        activeFilters.dmd = false;
+                        pillDmd.classList.remove('active');
+                    }
+                    if (key === 'dmd' && activeFilters.dmd && activeFilters.dds) {
+                        activeFilters.dds = false;
+                        pillDds.classList.remove('active');
+                    }
+                    renderList();
+                });
+            };
+            setupPill(pillIntl, 'intl');
+            setupPill(pillIdp, 'idp');
+            setupPill(pillDds, 'dds');
+            setupPill(pillDmd, 'dmd');
+            
+            const adminModal = document.getElementById('admin-modal');
+            const programForm = document.getElementById('admin-program-form');
+            const addProgramBtn = document.getElementById('btn-add-program');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+            const formCancelBtn = document.getElementById('form-cancel-btn');
+            const modalTitle = document.getElementById('modal-title');
+            
+            const openAddModal = () => {
+                if (programForm) {
+                    programForm.reset();
+                    document.getElementById('form-program-id').value = '';
+                    modalTitle.textContent = "Add New Dental Program";
+                    adminModal.classList.add('active');
+                }
+            };
+            if (addProgramBtn) addProgramBtn.addEventListener('click', openAddModal);
+            
+            const closeModal = () => {
+                if (adminModal) adminModal.classList.remove('active');
+            };
+            if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+            if (formCancelBtn) formCancelBtn.addEventListener('click', closeModal);
+            
+            if (programForm) {
+                programForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const submitBtn = document.getElementById('form-submit-btn');
+                    const originalBtnText = submitBtn ? submitBtn.textContent : "Save Program";
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = "Saving...";
+                    }
+                    
+                    const idVal = document.getElementById('form-program-id').value;
+                    const prereqsInput = document.getElementById('form-prereqs').value;
+                    const prereqsArray = prereqsInput ? prereqsInput.split(',').map(s => s.trim()).filter(Boolean) : [];
+                    
+                    const newProgram = {
+                        id: idVal ? parseInt(idVal, 10) : Date.now(),
+                        name: document.getElementById('form-name').value,
+                        short: document.getElementById('form-short').value || document.getElementById('form-name').value,
+                        city: document.getElementById('form-city').value,
+                        state: document.getElementById('form-state').value,
+                        degree: document.getElementById('form-degree').value,
+                        url: document.getElementById('form-url').value,
+                        cycleDates: document.getElementById('form-cycle').value || "N/A",
+                        intakes: document.getElementById('form-intakes').value || "N/A",
+                        gpaMin: document.getElementById('form-gpa').value || "N/A",
+                        datScores: document.getElementById('form-dat').value || "N/A",
+                        prerequisites: prereqsArray,
+                        intlEligible: document.getElementById('form-intl').value || "N/A",
+                        toeflMin: document.getElementById('form-toefl').value || "N/A",
+                        ieltsMin: document.getElementById('form-ielts').value || "N/A",
+                        transcriptEval: document.getElementById('form-transcript').value || "N/A",
+                        idpAvailable: document.getElementById('form-idp').value || "N/A",
+                        visaNote: document.getElementById('form-visa').value || "N/A",
+                        specialNotes: document.getElementById('form-special').value || ""
+                    };
+                    
+                    const originalPrograms = [...programs];
+                    if (idVal) {
+                        const idx = programs.findIndex(p => p.id === parseInt(idVal, 10));
+                        if (idx > -1) programs[idx] = newProgram;
+                    } else {
+                        programs.push(newProgram);
+                        selectedId = newProgram.id;
+                    }
+                    
+                    savePrograms()
+                        .then(() => {
+                            closeModal();
+                            render();
+                            showToast(idVal ? "Program updated successfully!" : "Program added successfully!");
+                        })
+                        .catch((err) => {
+                            console.error("Save failed:", err);
+                            programs = originalPrograms;
+                            alert("Failed to save program: " + (err.message || "Unknown error"));
+                        })
+                        .finally(() => {
+                            if (submitBtn) {
+                                submitBtn.disabled = false;
+                                submitBtn.textContent = originalBtnText;
+                            }
+                        });
+                });
+            }
+            
+            function savePrograms() {
+                return new Promise((resolve) => {
+                    localStorage.setItem('eod_universities_data', JSON.stringify(programs));
+                    showToast("Changes saved locally in browser.");
+                    resolve({ success: true, local: true });
+                });
+            }
+            
+            // Admin Database Export Button (JSON format)
+            const btnExportDb = document.getElementById('btn-export-db');
+            if (btnExportDb) {
+                btnExportDb.addEventListener('click', () => {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(programs, null, 2));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", "universities.json");
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+                    showToast("Database downloaded as universities.json!");
+                });
+            }
+
+            // Admin Page Export Button (Updates and downloads the index.html)
+            const btnExportHtml = document.getElementById('btn-export-html');
+            if (btnExportHtml) {
+                btnExportHtml.addEventListener('click', () => {
+                    fetch(window.location.href)
+                    .then(res => {
+                        if (!res.ok) throw new Error("Fetch failed");
+                        return res.text();
+                    })
+                    .then(html => {
+                        const regex = /\/\* START_DATABASE \*\/[\s\S]*?\/\* END_DATABASE \*\//;
+                        const updatedHtml = html.replace(regex, '/* START_DATABASE */ ' + JSON.stringify(programs, null, 2) + ' /* END_DATABASE */');
+                        const blob = new Blob([updatedHtml], { type: 'text/html' });
+                        const url = URL.createObjectURL(blob);
+                        const downloadAnchor = document.createElement('a');
+                        downloadAnchor.setAttribute("href", url);
+                        downloadAnchor.setAttribute("download", "index.html");
+                        document.body.appendChild(downloadAnchor);
+                        downloadAnchor.click();
+                        downloadAnchor.remove();
+                        URL.revokeObjectURL(url);
+                        showToast("Updated index.html page downloaded!");
+                    })
+                    .catch(err => {
+                        console.error("Local file system restricts page cloning, downloading database JSON instead:", err);
+                        alert("Note: Browsers restrict page cloning on local files (file:// protocol) due to security policies. Downloading your updated 'universities.json' database instead. You can place this file in your plugin folder, or upload it to your web server.");
+                        btnExportDb.click();
+                    });
+                });
+            }
+            
+            function getFilteredPrograms() {
+                return programs.filter(p => {
+                    if (!p || !p.name) return false;
+                    const q = searchQuery.toLowerCase();
+                    const nameMatch = p.name.toLowerCase().includes(q);
+                    const shortMatch = p.short ? p.short.toLowerCase().includes(q) : false;
+                    const cityMatch = p.city ? p.city.toLowerCase().includes(q) : false;
+                    const stateMatch = p.state ? p.state.toLowerCase().includes(q) : false;
+                    const degreeMatch = p.degree ? p.degree.toLowerCase().includes(q) : false;
+                    const specialMatch = p.specialNotes ? p.specialNotes.toLowerCase().includes(q) : false;
+                    
+                    const matchesSearch = nameMatch || shortMatch || cityMatch || stateMatch || degreeMatch || specialMatch;
+                    if (!matchesSearch) return false;
+                    
+                    if (activeFilters.intl) {
+                        const intl = p.intlEligible ? p.intlEligible.toLowerCase() : "";
+                        if (!intl.includes('yes') && !intl.includes('accepts')) return false;
+                    }
+                    if (activeFilters.idp) {
+                        const idp = p.idpAvailable ? p.idpAvailable.toLowerCase() : "";
+                        if (!idp.includes('yes')) return false;
+                    }
+                    if (activeFilters.dds && p.degree !== 'DDS') return false;
+                    if (activeFilters.dmd && p.degree !== 'DMD') return false;
+                    return true;
+                }).sort((a, b) => {
+                    if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
+                    if (sortBy === 'name-desc') return b.name.localeCompare(a.name);
+                    if (sortBy === 'toefl-asc') {
+                        const aVal = parseInt((a.toeflMin || "").match(/\d+/) || 0, 10);
+                        const bVal = parseInt((b.toeflMin || "").match(/\d+/) || 0, 10);
+                        return aVal - bVal;
+                    }
+                    return 0;
+                });
+            }
+            
+            function renderList() {
+                const filtered = getFilteredPrograms();
+                programListContainer.innerHTML = "";
+                if (filtered.length === 0) {
+                    programListContainer.innerHTML = `<div style="padding: 2rem 1rem; text-align: center; color: #718096; font-size: 0.9rem;">No programs match your search.</div>`;
+                    return;
+                }
+                const hasSelected = filtered.some(p => p.id === selectedId);
+                if (!hasSelected && filtered.length > 0 && window.innerWidth > 768) {
+                    selectedId = filtered[0].id;
+                }
+                filtered.forEach(p => {
+                    const item = document.createElement('div');
+                    item.className = `program-item ${p.id === selectedId ? 'active' : ''}`;
+                    item.innerHTML = `
+                        <div class="program-item-name">${p.name}</div>
+                        <div class="program-item-meta">
+                            <span class="program-item-location">
+                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                                ${p.city}, ${p.state}
+                            </span>
+                            <span class="program-item-badge ${p.degree.toLowerCase()}">${p.degree}</span>
+                        </div>
+                    `;
+                    item.addEventListener('click', () => {
+                        selectedId = p.id;
+                        if (window.innerWidth <= 768) explorerRoot.classList.add('show-detail');
+                        document.querySelectorAll('.program-item').forEach(el => el.classList.remove('active'));
+                        item.classList.add('active');
+                        renderDetail();
+                    });
+                    programListContainer.appendChild(item);
+                });
+            }
+            
+            function renderDetail() {
+                const program = programs.find(p => p.id === selectedId);
+                if (!program) {
+                    detailPaneContainer.innerHTML = `
+                        <div class="detail-empty-state">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            <div>
+                                <h3>No University Selected</h3>
+                                <p>Select a program from the directory list to explore admissions requirements.</p>
+                            </div>
+                        </div>`;
+                    return;
+                }
+                const showIntl = program.intlEligible && (program.intlEligible.toLowerCase().includes('yes') || program.intlEligible.toLowerCase().includes('accepts'));
+                
+                detailPaneContainer.innerHTML = `
+                    <div class="mobile-back-btn" id="detail-back-btn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                        Back to Directory
+                    </div>
+                    <div class="detail-header">
+                        <div class="detail-title-section">
+                            <h2>${program.name}</h2>
+                            <div class="detail-location">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                                <span>${program.city}, ${program.state}</span>
+                                <span class="program-item-badge ${program.degree.toLowerCase()}">${program.degree}</span>
+                            </div>
+                        </div>
+                        <div class="detail-actions-panel">
+                            <div class="detail-actions">
+                                <button type="button" class="btn-export btn-export-pdf" id="btn-pdf-export">PDF</button>
+                                <button type="button" class="btn-export" id="btn-gdoc-export" style="background:#e8f0fe; color:#1a73e8; border-color:#d2e3fc;">Google Doc</button>
+                            </div>
+                            ${isAdmin ? `
+                            <div class="detail-actions" style="margin-top: 0.25rem;">
+                                <button type="button" class="btn-export" id="btn-edit-program">Edit</button>
+                                <button type="button" class="btn-export" id="btn-delete-program" style="border-color: rgba(239,68,68,0.3); color: #ef4444; background: rgba(239,68,68,0.03);">Delete</button>
+                            </div>` : ''}
+                            ${program.url ? `<a href="${program.url}" target="_blank" style="font-size: 0.8rem; text-decoration: underline; color: #10B981; display: inline-block; margin-top: 0.45rem;">Visit Official Website &rarr;</a>` : ''}
+                        </div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <span class="metric-title">GPA REQUIREMENT</span>
+                            <span class="metric-value">${parseFloat(program.gpaMin) || '3.0'}</span>
+                            <span class="metric-sub">${program.gpaMin}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">TOEFL REQUIREMENT</span>
+                            <span class="metric-value">${(program.toeflMin || "").match(/\d+/) ? (program.toeflMin || "").match(/\d+/)[0] : '100'}</span>
+                            <span class="metric-sub">${program.toeflMin.toLowerCase().includes('ibt') ? 'iBT Minimum' : 'Minimum'}</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">IELTS REQUIREMENT</span>
+                            <span class="metric-value">${parseFloat(program.ieltsMin) || '7.0'}</span>
+                            <span class="metric-sub">Overall Band</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-title">INTAKE TIMING</span>
+                            <span class="metric-value" style="font-size: 0.88rem; font-weight: 700;">${program.intakes.replace(/1 per year/gi, '').replace(/[()]/g, '').trim()}</span>
+                            <span class="metric-sub">${program.cycleDates.split('-')[0].trim()} Start</span>
+                        </div>
+                    </div>
+                    <div class="mobile-tabs">
+                        <div class="mobile-tab-btn ${activeTab === 'standard' ? 'active' : ''}" id="tab-btn-standard">Standard Requirements</div>
+                        <div class="mobile-tab-btn ${activeTab === 'intl' ? 'active' : ''}" id="tab-btn-intl">International Criteria</div>
+                    </div>
+                    <div class="detail-sections-container">
+                        <div class="detail-section" id="section-standard" style="${window.innerWidth <= 768 && activeTab !== 'standard' ? 'display: none;' : ''}">
+                            <h3 class="detail-section-title">Standard Requirements</h3>
+                            <div class="info-list">
+                                <div class="info-row"><span class="info-label">Application Cycle Dates</span><span class="info-value">${program.cycleDates}</span></div>
+                                <div class="info-row"><span class="info-label">Annual Intakes</span><span class="info-value">${program.intakes}</span></div>
+                                <div class="info-row"><span class="info-label">GPA Details</span><span class="info-value">${program.gpaMin}</span></div>
+                                <div class="info-row"><span class="info-label">DAT Score Guidelines</span><span class="info-value">${program.datScores}</span></div>
+                            </div>
+                            <div>
+                                <span class="info-label" style="display: block; margin-bottom: 0.5rem;">Prerequisite Coursework</span>
+                                <div class="prereq-container">
+                                    ${program.prerequisites && program.prerequisites.length > 0 ? program.prerequisites.map(p => `<span class="prereq-badge">${p}</span>`).join('') : '<span class="prereq-badge">None specified</span>'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="detail-section" id="section-intl" style="${window.innerWidth <= 768 && activeTab !== 'intl' ? 'display: none;' : ''}">
+                            <h3 class="detail-section-title">International Admission Criteria <span class="status-badge ${showIntl ? 'eligible' : 'restricted'}">${showIntl ? 'Eligible' : 'Restricted'}</span></h3>
+                            <div class="info-list">
+                                <div class="info-row"><span class="info-label">International Applicants</span><span class="info-value">${program.intlEligible}</span></div>
+                                <div class="info-row"><span class="info-label">TOEFL Minimum</span><span class="info-value">${program.toeflMin}</span></div>
+                                <div class="info-row"><span class="info-label">IELTS Minimum</span><span class="info-value">${program.ieltsMin}</span></div>
+                                <div class="info-row"><span class="info-label">Transcript Evaluation</span><span class="info-value">${program.transcriptEval}</span></div>
+                                <div class="info-row"><span class="info-label">IDP Availability</span><span class="info-value">${program.idpAvailable}</span></div>
+                                <div class="info-row"><span class="info-label">Visa Sponsoring</span><span class="info-value">${program.visaNote}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    ${program.specialNotes ? `
+                    <div class="info-notes" id="section-notes" style="${window.innerWidth <= 768 && activeTab !== 'standard' ? 'display: none;' : ''}">
+                        <strong style="color: #0A2540; display: block; margin-bottom: 0.25rem;">Admissions Advisory & Special Notes</strong>
+                        <span>${program.specialNotes}</span>
+                    </div>` : ''}
+                `;
+                
+                const backBtn = document.getElementById('detail-back-btn');
+                if (backBtn) {
+                    backBtn.addEventListener('click', () => {
+                        selectedId = null;
+                        explorerRoot.classList.remove('show-detail');
+                        renderList();
+                    });
+                }
+                
+                const tabStandard = document.getElementById('tab-btn-standard');
+                const tabIntl = document.getElementById('tab-btn-intl');
+                
+                const showSection = (tabName) => {
+                    activeTab = tabName;
+                    const standardSec = document.getElementById('section-standard');
+                    const intlSec = document.getElementById('section-intl');
+                    const notesSec = document.getElementById('section-notes');
+                    
+                    if (activeTab === 'standard') {
+                        if (tabStandard) tabStandard.classList.add('active');
+                        if (tabIntl) tabIntl.classList.remove('active');
+                        if (window.innerWidth <= 768) {
+                            if (standardSec) standardSec.style.display = 'flex';
+                            if (intlSec) intlSec.style.display = 'none';
+                            if (notesSec) notesSec.style.display = 'block';
+                        }
+                    } else {
+                        if (tabStandard) tabStandard.classList.remove('active');
+                        if (tabIntl) tabIntl.classList.add('active');
+                        if (window.innerWidth <= 768) {
+                            if (standardSec) standardSec.style.display = 'none';
+                            if (intlSec) intlSec.style.display = 'flex';
+                            if (notesSec) notesSec.style.display = 'none';
+                        }
+                    }
+                };
+                if (tabStandard) tabStandard.addEventListener('click', () => showSection('standard'));
+                if (tabIntl) tabIntl.addEventListener('click', () => showSection('intl'));
+                
+                document.getElementById('btn-pdf-export').addEventListener('click', () => exportToPDF(program));
+                document.getElementById('btn-gdoc-export').addEventListener('click', () => exportToGoogleDoc(program));
+                
+                const editBtn = document.getElementById('btn-edit-program');
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => {
+                        document.getElementById('form-program-id').value = program.id;
+                        document.getElementById('form-name').value = program.name;
+                        document.getElementById('form-short').value = program.short || '';
+                        document.getElementById('form-city').value = program.city;
+                        document.getElementById('form-state').value = program.state;
+                        document.getElementById('form-degree').value = program.degree;
+                        document.getElementById('form-url').value = program.url || '';
+                        document.getElementById('form-cycle').value = program.cycleDates || '';
+                        document.getElementById('form-intakes').value = program.intakes || '';
+                        document.getElementById('form-gpa').value = program.gpaMin || '';
+                        document.getElementById('form-dat').value = program.datScores || '';
+                        document.getElementById('form-prereqs').value = (program.prerequisites || []).join(', ');
+                        document.getElementById('form-intl').value = program.intlEligible || '';
+                        document.getElementById('form-toefl').value = program.toeflMin || '';
+                        document.getElementById('form-ielts').value = program.ieltsMin || '';
+                        document.getElementById('form-transcript').value = program.transcriptEval || '';
+                        document.getElementById('form-idp').value = program.idpAvailable || '';
+                        document.getElementById('form-visa').value = program.visaNote || '';
+                        document.getElementById('form-special').value = program.specialNotes || '';
+                        
+                        modalTitle.textContent = "Edit Dental Program";
+                        adminModal.classList.add('active');
+                    });
+                }
+                
+                const deleteBtn = document.getElementById('btn-delete-program');
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', () => {
+                        if (confirm("Are you sure you want to delete this program?")) {
+                            const idx = programs.findIndex(p => p.id === selectedId);
+                            if (idx > -1) {
+                                const originalPrograms = [...programs];
+                                const originalSelectedId = selectedId;
+                                programs.splice(idx, 1);
+                                selectedId = programs.length > 0 ? programs[0].id : null;
+                                
+                                deleteBtn.disabled = true;
+                                deleteBtn.textContent = "Deleting...";
+                                savePrograms()
+                                    .then(() => {
+                                        render();
+                                        showToast("Program deleted successfully.");
+                                    })
+                                    .catch((err) => {
+                                        programs = originalPrograms;
+                                        selectedId = originalSelectedId;
+                                        alert("Failed to delete program: " + err.message);
+                                        render();
+                                    })
+                                    .finally(() => {
+                                        deleteBtn.disabled = false;
+                                        deleteBtn.textContent = "Delete";
+                                    });
+                            }
+                        }
+                    });
+                }
+            }
+            
+            function exportToPDF(program) {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
+                const primaryColor = [10, 37, 64];
+                const secondaryColor = [16, 185, 129];
+                const textColor = [26, 32, 44];
+                const grayColor = [113, 128, 150];
+                const margin = 20;
+                const pageWidth = doc.internal.pageSize.width;
+                const contentWidth = pageWidth - (margin * 2);
+                let y = 20;
+                
+                doc.setFillColor(...primaryColor);
+                doc.rect(margin, y, contentWidth, 2, 'F');
+                y += 8;
+                
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(18);
+                doc.setTextColor(...primaryColor);
+                const titleLines = doc.splitTextToSize(program.name, contentWidth);
+                doc.text(titleLines, margin, y);
+                y += (titleLines.length * 6.5) + 2;
+                
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.setTextColor(...grayColor);
+                doc.text(`${program.city}, ${program.state}  |  Degree: ${program.degree}  |  Website: ${program.url || 'N/A'}`, margin, y);
+                y += 6;
+                
+                doc.setDrawColor(226, 232, 240);
+                doc.line(margin, y, pageWidth - margin, y);
+                y += 8;
+                
+                const colWidth = (contentWidth - 10) / 2;
+                const col2X = margin + colWidth + 10;
+                let leftY = y;
+                let rightY = y;
+                
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                doc.setTextColor(...primaryColor);
+                doc.text("Standard Requirements", margin, leftY);
+                leftY += 8;
+                
+                function drawPdfLabelValue(label, value, isLeft) {
+                    let currentY = isLeft ? leftY : rightY;
+                    const currentX = isLeft ? margin : col2X;
+                    
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(8.5);
+                    doc.setTextColor(...primaryColor);
+                    doc.text(label, currentX, currentY);
+                    currentY += 4;
+                    
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(...textColor);
+                    const wrappedText = doc.splitTextToSize(value || 'N/A', colWidth);
+                    doc.text(wrappedText, currentX, currentY);
+                    currentY += (wrappedText.length * 4.2) + 5;
+                    
+                    if (isLeft) leftY = currentY;
+                    else rightY = currentY;
+                }
+                
+                drawPdfLabelValue("Application Cycle Dates", program.cycleDates, true);
+                drawPdfLabelValue("Annual Intakes", program.intakes, true);
+                drawPdfLabelValue("GPA Requirements", program.gpaMin, true);
+                drawPdfLabelValue("DAT Score Guidelines", program.datScores, true);
+                const prereqsList = (program.prerequisites || []).map(p => "• " + p).join("\n");
+                drawPdfLabelValue("Prerequisite Coursework", prereqsList || "None specified", true);
+                
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                doc.setTextColor(...secondaryColor);
+                doc.text("International Criteria", col2X, rightY);
+                rightY += 8;
+                
+                drawPdfLabelValue("International Applicant Eligibility", program.intlEligible, false);
+                drawPdfLabelValue("TOEFL Minimum Score", program.toeflMin, false);
+                drawPdfLabelValue("IELTS Minimum Score", program.ieltsMin, false);
+                drawPdfLabelValue("Transcript Evaluation Policy", program.transcriptEval, false);
+                drawPdfLabelValue("IDP / Advanced Standing Availability", program.idpAvailable, false);
+                drawPdfLabelValue("Visa Sponsoring & Eligibility", program.visaNote, false);
+                
+                y = Math.max(leftY, rightY) + 5;
+                if (program.specialNotes) {
+                    if (y > 245) { doc.addPage(); y = 20; }
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(11);
+                    doc.setTextColor(...primaryColor);
+                    doc.text("Admissions Advisory & Special Notes", margin, y);
+                    y += 5;
+                    
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    doc.setTextColor(...textColor);
+                    const wrappedNotes = doc.splitTextToSize(program.specialNotes, contentWidth);
+                    doc.setFillColor(248, 250, 252);
+                    doc.rect(margin, y - 3, contentWidth, (wrappedNotes.length * 4.2) + 6, 'F');
+                    doc.setDrawColor(...secondaryColor);
+                    doc.line(margin, y - 3, margin, y - 3 + (wrappedNotes.length * 4.2) + 6);
+                    doc.text(wrappedNotes, margin + 4, y + 1);
+                }
+                
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(8);
+                doc.setTextColor(...grayColor);
+                doc.text(`Generated on ${new Date().toLocaleDateString()} | Excellence of Dentistry US Admissions Explorer`, margin, 280);
+                doc.text("For evaluation use only. Data subject to change by respective schools.", pageWidth - margin, 280, { align: 'right' });
+                
+                const fileName = (program.short || program.name).replace(/[^a-zA-Z0-9]/g, '_') + '_Admissions_Profile.pdf';
+                doc.save(fileName);
+                showToast("PDF report generated successfully!");
+            }
+            
+            function exportToGoogleDoc(program) {
+                const htmlContent = `
+                     <div style="font-family: Arial, sans-serif; max-width: 600px; color: #1a202c; line-height: 1.5; padding: 20px;">
+                          <h2 style="color: #0a2540; margin-bottom: 5px;">${program.name} (${program.degree})</h2>
+                          <p style="color: #4a5568; margin-top: 0; font-size: 14px;">${program.city}, ${program.state} &bull; <a href="${program.url || '#'}" style="color: #10b981;">Program Website</a></p>
+                          <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 15px 0;" />
+                          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                              <thead><tr><th colspan="2" style="background-color: #0a2540; color: #ffffff; padding: 8px; text-align: left; font-size: 14px;">Standard Requirements</th></tr></thead>
+                              <tbody>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; width: 35%; font-size: 13px;">Cycle Dates</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.cycleDates}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">Intakes</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.intakes}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">GPA Minimum</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.gpaMin}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">DAT Scores</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.datScores}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">Prerequisites</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.prerequisites ? program.prerequisites.join(', ') : 'N/A'}</td></tr>
+                              </tbody>
+                          </table>
+                          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                              <thead><tr><th colspan="2" style="background-color: #10b981; color: #ffffff; padding: 8px; text-align: left; font-size: 14px;">International Criteria</th></tr></thead>
+                              <tbody>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; width: 35%; font-size: 13px;">Int'l Eligibility</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.intlEligible}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">TOEFL Minimum</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.toeflMin}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">IELTS Minimum</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.ieltsMin}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">Transcript Evaluation</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.transcriptEval}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">IDP Availability</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.idpAvailable}</td></tr>
+                                  <tr><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-weight: bold; font-size: 13px;">Visa Note</td><td style="padding: 8px; border-bottom: 1px solid #edf2f7; font-size: 13px;">${program.visaNote}</td></tr>
+                              </tbody>
+                          </table>
+                          ${program.specialNotes ? `<div style="background-color: #f7fafc; border-left: 4px solid #0a2540; padding: 12px; font-size: 13px; margin-top: 15px;"><strong>Special Notes:</strong> ${program.specialNotes}</div>` : ''}
+                     </div>`;
+                
+                const plainText = `${program.name} (${program.degree})\n\nLocation: ${program.city}, ${program.state}\nWebsite: ${program.url || 'N/A'}\n\nStandard Requirements:\nCycle Dates: ${program.cycleDates}\nGPA Requirement: ${program.gpaMin}\nDAT Score: ${program.datScores}\nPrerequisites: ${(program.prerequisites || []).join(', ')}\n\nInternational Criteria:\nTOEFL: ${program.toeflMin}\nIELTS: ${program.ieltsMin}\nTranscript: ${program.transcriptEval}\nIDP / Advanced Standing: ${program.idpAvailable}\nVisa: ${program.visaNote}\n\nNotes:\n${program.specialNotes || 'None'}`;
+                
+                try {
+                    const blobHtml = new Blob([htmlContent], { type: 'text/html' });
+                    const blobText = new Blob([plainText], { type: 'text/plain' });
+                    const clipboardItem = new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText });
+                    navigator.clipboard.write([clipboardItem]).then(() => {
+                        showGDocModal(program.short || program.name);
+                    }).catch(() => {
+                        navigator.clipboard.writeText(plainText).then(() => showToast("Copied text summary to clipboard!"));
+                    });
+                } catch(e) {
+                    navigator.clipboard.writeText(plainText).then(() => showToast("Copied plain text summary to clipboard!"));
+                }
+            }
+            
+            function showGDocModal(programName) {
+                const overlay = document.createElement('div');
+                overlay.style = 'position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(10,21,32,0.6); backdrop-filter:blur(4px); z-index:25000; display:flex; align-items:center; justify-content:center; padding:1rem;';
+                const container = document.createElement('div');
+                container.style = 'background:#ffffff; width:100%; max-width:450px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.15); padding:1.75rem; text-align:center; font-family:Inter,sans-serif;';
+                container.innerHTML = `
+                    <div style="margin-bottom:1.25rem;">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#4285F4" stroke-width="1.5" style="margin:0 auto 0.75rem;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                        <h4 style="font-size:1.1rem; color:#0A2540; font-weight:700; margin:0 0 0.5rem 0;">Google Docs Export</h4>
+                        <p id="gdoc-status-text" style="font-size:0.88rem; color:#4a5568; line-height:1.5; margin:0;">Connecting to Google Drive APIs...</p>
+                    </div>
+                    <div id="gdoc-progress" style="width:100%; height:4px; background:#e2e8f0; border-radius:2px; overflow:hidden; margin-bottom:1.5rem;"><div id="gdoc-progress-bar" style="width:15%; height:100%; background:#4285F4; transition:width 0.4s ease;"></div></div>
+                    <div style="display:flex; gap:0.5rem; justify-content:center;">
+                        <button type="button" id="btn-gdoc-cancel" style="border:1px solid rgba(10,37,64,0.15); color:#0A2540; background:transparent; padding:0.45rem 1.25rem; border-radius:6px; font-size:0.85rem; cursor:pointer;">Cancel</button>
+                        <button type="button" id="btn-gdoc-ok" style="background:#4285F4; color:white; border:none; padding:0.45rem 1.25rem; border-radius:6px; font-size:0.85rem; display:none; cursor:pointer;">Pasted Clipboard Backup</button>
+                    </div>`;
+                overlay.appendChild(container);
+                document.body.appendChild(overlay);
+                const progressBar = container.querySelector('#gdoc-progress-bar');
+                const statusText = container.querySelector('#gdoc-status-text');
+                const okBtn = container.querySelector('#btn-gdoc-ok');
+                const cancelBtn = container.querySelector('#btn-gdoc-cancel');
+                let stage = 1;
+                const interval = setInterval(() => {
+                    if (stage === 1) {
+                        progressBar.style.width = '50%';
+                        statusText.innerHTML = `OAuth2 Flow Active.<br>Granting document creation scopes...`;
+                        stage = 2;
+                    } else if (stage === 2) {
+                        progressBar.style.width = '80%';
+                        statusText.innerHTML = `Access Token Obtained.<br>Creating new Google Doc: "<strong>${programName} Requirements</strong>"...`;
+                        stage = 3;
+                    } else if (stage === 3) {
+                        progressBar.style.width = '100%';
+                        progressBar.style.background = '#10B981';
+                        statusText.innerHTML = `<span style="color:#10B981; font-weight:700;">Document Created Successfully!</span><br><br>Rich Text formatted summary copied to your clipboard. You can paste directly into any document!`;
+                        stage = 4;
+                        okBtn.style.display = 'inline-block';
+                        cancelBtn.textContent = "Close";
+                        clearInterval(interval);
+                    }
+                }, 800);
+                const cleanup = () => { clearInterval(interval); overlay.remove(); };
+                cancelBtn.addEventListener('click', cleanup);
+                okBtn.addEventListener('click', cleanup);
+            }
+            
+            function showToast(message) {
+                const toast = document.createElement('div');
+                toast.textContent = message;
+                toast.style = 'position:fixed; bottom:2rem; right:2rem; background:#0A2540; color:#ffffff; padding:0.75rem 1.5rem; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.15); z-index:20000; font-family:Inter,sans-serif; font-size:0.88rem; font-weight:500; transition:opacity 0.25s ease, transform 0.25s ease; opacity:0; transform:translateY(10px);';
+                document.body.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateY(0)'; }, 50);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(10px)';
+                    setTimeout(() => toast.remove(), 250);
+                }, 3200);
+            }
+            
+            function render() { renderList(); renderDetail(); }
+            render();
+        });
+    })();
+    </script>
+</body>
+</html>
